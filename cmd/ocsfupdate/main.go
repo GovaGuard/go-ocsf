@@ -102,7 +102,7 @@ func command(dir, name string, args ...string) ([]byte, error) {
 }
 
 func versionBlock(r release) string {
-	return fmt.Sprintf("%s\n[![OCSF version](https://img.shields.io/badge/OCSF-%s-blue)](https://github.com/ocsf/ocsf-schema/tree/%s)\n\nGenerated Go models for [OCSF](https://github.com/ocsf/ocsf-schema), currently\nversion **%s**. Requires **Go 1.27**.\n%s", badgeStart, r.Version, r.Tag, r.Version, badgeEnd)
+	return fmt.Sprintf("%s\n[![OCSF version](https://img.shields.io/badge/OCSF-%s-blue)](https://github.com/ocsf/ocsf-schema/tree/%s)\n%s", badgeStart, r.Version, r.Tag, badgeEnd)
 }
 
 func updateReadme(data []byte, r release) ([]byte, error) {
