@@ -77,3 +77,6 @@ type WebResourcesActivityEvent struct {
 	WebResources        []objects.WebResource          `json:"web_resources"`
 	WebResourcesResult  []objects.WebResource          `json:"web_resources_result,omitempty"`
 }
+
+// OCSFClass returns the category_uid and class_uid of WebResourcesActivityEvent.
+func (WebResourcesActivityEvent) OCSFClass() (categoryUID, classUID int64) { return 6, 6001 }

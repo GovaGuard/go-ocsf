@@ -84,3 +84,6 @@ type DataSecurityFindingEvent struct {
 	Verdict           *string                   `json:"verdict,omitempty"`
 	VerdictID         *int64                    `json:"verdict_id,omitempty"`
 }
+
+// OCSFClass returns the category_uid and class_uid of DataSecurityFindingEvent.
+func (DataSecurityFindingEvent) OCSFClass() (categoryUID, classUID int64) { return 2, 2006 }

@@ -90,3 +90,6 @@ type NtpActivityEvent struct {
 	Unmapped                objects.Object                 `json:"unmapped,omitempty"`
 	Version                 string                         `json:"version"`
 }
+
+// OCSFClass returns the category_uid and class_uid of NtpActivityEvent.
+func (NtpActivityEvent) OCSFClass() (categoryUID, classUID int64) { return 4, 4013 }

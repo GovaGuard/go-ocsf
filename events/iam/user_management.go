@@ -73,3 +73,6 @@ type UserManagementEvent struct {
 	UpdatedUser     *objects.User             `json:"updated_user,omitempty"`
 	User            *objects.User             `json:"user"`
 }
+
+// OCSFClass returns the category_uid and class_uid of UserManagementEvent.
+func (UserManagementEvent) OCSFClass() (categoryUID, classUID int64) { return 3, 3007 }

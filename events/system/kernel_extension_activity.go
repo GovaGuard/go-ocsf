@@ -64,3 +64,6 @@ type KernelExtensionActivityEvent struct {
 	TypeUID         int64                    `json:"type_uid"`
 	Unmapped        objects.Object           `json:"unmapped,omitempty"`
 }
+
+// OCSFClass returns the category_uid and class_uid of KernelExtensionActivityEvent.
+func (KernelExtensionActivityEvent) OCSFClass() (categoryUID, classUID int64) { return 1, 1002 }

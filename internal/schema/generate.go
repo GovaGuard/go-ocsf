@@ -22,6 +22,8 @@ type definition struct {
 	Name       string                     `json:"name"`
 	Caption    string                     `json:"caption"`
 	Extends    string                     `json:"extends"`
+	Category   string                     `json:"category"`
+	UID        *int64                     `json:"uid"`
 	Attributes map[string]json.RawMessage `json:"attributes"`
 }
 
@@ -57,6 +59,14 @@ func Generate(root string) (map[string][]byte, error) {
 	}
 	if version.Version == "" {
 		return nil, fmt.Errorf("missing schema version")
+	}
+	var categories struct {
+		Attributes map[string]struct {
+			UID *int64 `json:"uid"`
+		} `json:"attributes"`
+	}
+	if err := readJSON(filepath.Join(root, "categories.json"), &categories); err != nil {
+		return nil, err
 	}
 	for _, dir := range []string{"objects", "events", "profiles"} {
 		err := filepath.WalkDir(filepath.Join(root, dir), func(path string, d fs.DirEntry, err error) error {
@@ -108,6 +118,8 @@ func Generate(root string) (map[string][]byte, error) {
 		}
 		goNames[key] = name
 	}
+	var classes []eventClass
+	classNames := map[int64]string{}
 	for _, name := range names {
 		def := r.definitions[name]
 		attrs, err := r.resolve(name)
@@ -155,6 +167,19 @@ func Generate(root string) (map[string][]byte, error) {
 			}
 			out.WriteString("}\n\n")
 		}
+		if strings.HasPrefix(name, "event:") && def.UID != nil {
+			class, err := r.eventClass(name, categories.Attributes, attrs)
+			if err != nil {
+				return nil, err
+			}
+			if prev, ok := classNames[class.ClassUID]; ok {
+				return nil, fmt.Errorf("class_uid %d used by %s and %s", class.ClassUID, prev, name)
+			}
+			classNames[class.ClassUID] = name
+			class.Package, class.Type = dir, gn
+			classes = append(classes, class)
+			fmt.Fprintf(&out, "// OCSFClass returns the category_uid and class_uid of %s.\nfunc (%s) OCSFClass() (categoryUID, classUID int64) { return %d, %d }\n", gn, gn, class.CategoryUID, class.ClassUID)
+		}
 		var source bytes.Buffer
 		source.WriteString(header)
 		fmt.Fprintf(&source, "package %s\n\n", filepath.Base(dir))
@@ -171,8 +196,153 @@ func Generate(root string) (map[string][]byte, error) {
 		}
 		files[def.Source] = output
 	}
+	registry, err := eventRegistry(header, classes)
+	if err != nil {
+		return nil, err
+	}
+	files["events.go"] = registry
 	return files, nil
 }
+
+type eventClass struct {
+	CategoryUID, ClassUID int64
+	Package, Type         string
+}
+
+// eventClass derives OCSF class identifiers (class_uid = category_uid*1000 + uid)
+// and checks the fields that Marshal fills in are present and required.
+func (r *resolver) eventClass(name string, categories map[string]struct {
+	UID *int64 `json:"uid"`
+}, attrs map[string]properties) (eventClass, error) {
+	def := r.definitions[name]
+	category := ""
+	for key := name; category == ""; {
+		d := r.definitions[key]
+		category = d.Category
+		if category == "" {
+			if d.Extends == "" {
+				return eventClass{}, fmt.Errorf("%s: no category", name)
+			}
+			key = "event:" + d.Extends
+		}
+	}
+	cat, ok := categories[category]
+	if !ok || cat.UID == nil {
+		return eventClass{}, fmt.Errorf("%s: unknown category %q", name, category)
+	}
+	if *def.UID < 0 || *def.UID >= 1000 {
+		return eventClass{}, fmt.Errorf("%s: uid %d out of range", name, *def.UID)
+	}
+	for _, field := range []string{"activity_id", "category_uid", "class_uid", "type_uid"} {
+		attr, ok := attrs[field]
+		if !ok || text(attr, "requirement") != "required" || text(attr, "profile") != "" || attr["is_array"] == true {
+			return eventClass{}, fmt.Errorf("%s: %s must be a required scalar", name, field)
+		}
+		if typ, err := r.goType(text(attr, "type"), map[string]bool{}, "events"); err != nil || typ != "int64" {
+			return eventClass{}, fmt.Errorf("%s: %s must be an integer", name, field)
+		}
+	}
+	return eventClass{CategoryUID: *cat.UID, ClassUID: *cat.UID*1000 + *def.UID}, nil
+}
+
+func eventRegistry(header string, classes []eventClass) ([]byte, error) {
+	sort.Slice(classes, func(i, j int) bool { return classes[i].ClassUID < classes[j].ClassUID })
+	imports := map[string]bool{}
+	var cases bytes.Buffer
+	for _, c := range classes {
+		imports[c.Package] = true
+		fmt.Fprintf(&cases, "case %d:\nreturn new(%s.%s), nil\n", c.ClassUID, filepath.Base(c.Package), c.Type)
+	}
+	var source bytes.Buffer
+	source.WriteString(header)
+	source.WriteString("package ocsf\n\nimport (\n\"encoding/json\"\n\"errors\"\n\"fmt\"\n\"reflect\"\n\n")
+	for _, pkg := range keys(imports) {
+		fmt.Fprintf(&source, "%q\n", "github.com/govaguard/go-ocsf/"+pkg)
+	}
+	source.WriteString(")\n\n")
+	source.WriteString(registryPrelude)
+	fmt.Fprintf(&source, "func New(classUID int64) (Event, error) {\nswitch classUID {\n%s}\nreturn nil, fmt.Errorf(\"ocsf: unknown class_uid %%d\", classUID)\n}\n\n", cases.String())
+	source.WriteString(registryHelpers)
+	output, err := format.Source(source.Bytes())
+	if err != nil {
+		return nil, fmt.Errorf("format events.go: %w", err)
+	}
+	return output, nil
+}
+
+const registryPrelude = `// Event is implemented by every concrete OCSF event class, for both value and
+// pointer receivers.
+type Event interface {
+	// OCSFClass returns the event's fixed category_uid and class_uid.
+	OCSFClass() (categoryUID, classUID int64)
+}
+
+// New returns a pointer to a zero event of the class identified by classUID,
+// for example *application.APIActivityEvent for 6003.
+`
+
+const registryHelpers = `// Unmarshal decodes one OCSF event, choosing its Go type from class_uid.
+// The result is a pointer such as *application.APIActivityEvent; use a type
+// switch or type assertion to access its fields.
+func Unmarshal(data []byte) (Event, error) {
+	var header struct {
+		ClassUID *int64 ` + "`json:\"class_uid\"`" + `
+	}
+	if err := json.Unmarshal(data, &header); err != nil {
+		return nil, fmt.Errorf("ocsf: %w", err)
+	}
+	if header.ClassUID == nil {
+		return nil, errors.New("ocsf: missing class_uid")
+	}
+	event, err := New(*header.ClassUID)
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(data, event); err != nil {
+		return nil, fmt.Errorf("ocsf: class_uid %d: %w", *header.ClassUID, err)
+	}
+	return event, nil
+}
+
+// Marshal encodes an event as JSON. Zero category_uid and class_uid values are
+// set from the event's Go type, and a zero type_uid is derived as
+// class_uid*100 + activity_id. Non-zero values that contradict these are an
+// error. The event itself is not modified.
+func Marshal(event Event) ([]byte, error) {
+	v := reflect.ValueOf(event)
+	if event == nil || (v.Kind() == reflect.Pointer && v.IsNil()) {
+		return nil, errors.New("ocsf: nil event")
+	}
+	if v.Kind() == reflect.Pointer {
+		v = v.Elem()
+	}
+	c := reflect.New(v.Type()).Elem()
+	c.Set(v)
+	categoryUID, classUID := event.OCSFClass()
+	if err := setUID(c, "CategoryUID", categoryUID); err != nil {
+		return nil, err
+	}
+	if err := setUID(c, "ClassUID", classUID); err != nil {
+		return nil, err
+	}
+	if err := setUID(c, "TypeUID", classUID*100+c.FieldByName("ActivityID").Int()); err != nil {
+		return nil, err
+	}
+	return json.Marshal(c.Addr().Interface())
+}
+
+func setUID(v reflect.Value, field string, want int64) error {
+	f := v.FieldByName(field)
+	switch f.Int() {
+	case 0:
+		f.SetInt(want)
+	case want:
+	default:
+		return fmt.Errorf("ocsf: %s %s is %d, want %d", v.Type(), field, f.Int(), want)
+	}
+	return nil
+}
+`
 
 func readJSON(path string, target any) error {
 	data, err := os.ReadFile(path)

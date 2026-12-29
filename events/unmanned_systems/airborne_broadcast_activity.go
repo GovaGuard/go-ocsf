@@ -71,3 +71,6 @@ type AirborneBroadcastActivityEvent struct {
 	UnmannedSystemOperator      *objects.User                        `json:"unmanned_system_operator"`
 	Unmapped                    objects.Object                       `json:"unmapped,omitempty"`
 }
+
+// OCSFClass returns the category_uid and class_uid of AirborneBroadcastActivityEvent.
+func (AirborneBroadcastActivityEvent) OCSFClass() (categoryUID, classUID int64) { return 8, 8002 }

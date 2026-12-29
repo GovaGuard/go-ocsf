@@ -94,3 +94,6 @@ type RdpActivityEvent struct {
 	Unmapped                objects.Object                 `json:"unmapped,omitempty"`
 	User                    *objects.User                  `json:"user,omitempty"`
 }
+
+// OCSFClass returns the category_uid and class_uid of RdpActivityEvent.
+func (RdpActivityEvent) OCSFClass() (categoryUID, classUID int64) { return 4, 4005 }

@@ -64,3 +64,6 @@ type AdminGroupQueryEvent struct {
 	Unmapped        objects.Object           `json:"unmapped,omitempty"`
 	Users           []objects.User           `json:"users,omitempty"`
 }
+
+// OCSFClass returns the category_uid and class_uid of AdminGroupQueryEvent.
+func (AdminGroupQueryEvent) OCSFClass() (categoryUID, classUID int64) { return 5, 5009 }

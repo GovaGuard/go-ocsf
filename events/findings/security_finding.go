@@ -77,3 +77,6 @@ type SecurityFindingEvent struct {
 	Unmapped        objects.Object            `json:"unmapped,omitempty"`
 	Vulnerabilities []objects.Vulnerability   `json:"vulnerabilities,omitempty"`
 }
+
+// OCSFClass returns the category_uid and class_uid of SecurityFindingEvent.
+func (SecurityFindingEvent) OCSFClass() (categoryUID, classUID int64) { return 2, 2001 }

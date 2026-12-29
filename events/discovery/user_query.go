@@ -63,3 +63,6 @@ type UserQueryEvent struct {
 	Unmapped        objects.Object           `json:"unmapped,omitempty"`
 	User            *objects.User            `json:"user"`
 }
+
+// OCSFClass returns the category_uid and class_uid of UserQueryEvent.
+func (UserQueryEvent) OCSFClass() (categoryUID, classUID int64) { return 5, 5018 }

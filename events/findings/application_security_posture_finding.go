@@ -81,3 +81,8 @@ type ApplicationSecurityPostureFindingEvent struct {
 	VerdictID         *int64                    `json:"verdict_id,omitempty"`
 	Vulnerabilities   []objects.Vulnerability   `json:"vulnerabilities,omitempty"`
 }
+
+// OCSFClass returns the category_uid and class_uid of ApplicationSecurityPostureFindingEvent.
+func (ApplicationSecurityPostureFindingEvent) OCSFClass() (categoryUID, classUID int64) {
+	return 2, 2007
+}

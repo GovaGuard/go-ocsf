@@ -62,7 +62,7 @@ jobs:
 
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- events objects profiles version.go schema-version.json README.md third_party/ocsf-schema
+          git add -- events events.go objects profiles version.go schema-version.json README.md third_party/ocsf-schema
           if ! git diff --cached --quiet; then
             git commit -m "chore: regenerate models for OCSF ${VERSION}"
           fi

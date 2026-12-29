@@ -12,6 +12,26 @@ Extensions are not yet supported.
 
 Checks for new stable OCSF versions nightly, regenerates models, and tags updates.
 
+## Usage
+
+`ocsf.Unmarshal` decodes an event of any class, choosing the Go type from
+`class_uid`. `ocsf.Marshal` fills in `category_uid`, `class_uid` and `type_uid`
+when they are zero:
+
+```go
+data, err := ocsf.Marshal(application.APIActivityEvent{ActivityID: 1, Time: now})
+// {"activity_id":1,"category_uid":6,"class_uid":6003,"type_uid":600301,...}
+
+event, err := ocsf.Unmarshal(data)
+switch e := event.(type) {
+case *application.APIActivityEvent:
+	// use e
+}
+```
+
+`ocsf.New(classUID)` returns a zero event for a class. Every concrete event type
+implements `ocsf.Event`. For a known type, plain `encoding/json` also works.
+
 ## License
 
 [Apache 2.0](LICENSE). Upstream OCSF notices are retained in

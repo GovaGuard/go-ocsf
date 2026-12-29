@@ -84,3 +84,6 @@ type AuthenticationEvent struct {
 	Unmapped            objects.Object               `json:"unmapped,omitempty"`
 	User                *objects.User                `json:"user"`
 }
+
+// OCSFClass returns the category_uid and class_uid of AuthenticationEvent.
+func (AuthenticationEvent) OCSFClass() (categoryUID, classUID int64) { return 3, 3002 }

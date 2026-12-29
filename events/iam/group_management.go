@@ -76,3 +76,6 @@ type GroupManagementEvent struct {
 	User            *objects.User             `json:"user,omitempty"`
 	Users           []objects.User            `json:"users,omitempty"`
 }
+
+// OCSFClass returns the category_uid and class_uid of GroupManagementEvent.
+func (GroupManagementEvent) OCSFClass() (categoryUID, classUID int64) { return 3, 3006 }

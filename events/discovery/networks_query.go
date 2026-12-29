@@ -63,3 +63,6 @@ type NetworksQueryEvent struct {
 	TypeUID           int64                      `json:"type_uid"`
 	Unmapped          objects.Object             `json:"unmapped,omitempty"`
 }
+
+// OCSFClass returns the category_uid and class_uid of NetworksQueryEvent.
+func (NetworksQueryEvent) OCSFClass() (categoryUID, classUID int64) { return 5, 5013 }

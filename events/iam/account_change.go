@@ -70,3 +70,6 @@ type AccountChangeEvent struct {
 	User            *objects.User            `json:"user"`
 	UserResult      *objects.User            `json:"user_result,omitempty"`
 }
+
+// OCSFClass returns the category_uid and class_uid of AccountChangeEvent.
+func (AccountChangeEvent) OCSFClass() (categoryUID, classUID int64) { return 3, 3001 }

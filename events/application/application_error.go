@@ -63,3 +63,6 @@ type ApplicationErrorEvent struct {
 	TypeUID         int64                    `json:"type_uid"`
 	Unmapped        objects.Object           `json:"unmapped,omitempty"`
 }
+
+// OCSFClass returns the category_uid and class_uid of ApplicationErrorEvent.
+func (ApplicationErrorEvent) OCSFClass() (categoryUID, classUID int64) { return 6, 6008 }

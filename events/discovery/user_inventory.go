@@ -60,3 +60,6 @@ type UserInventoryEvent struct {
 	Unmapped        objects.Object           `json:"unmapped,omitempty"`
 	User            *objects.User            `json:"user"`
 }
+
+// OCSFClass returns the category_uid and class_uid of UserInventoryEvent.
+func (UserInventoryEvent) OCSFClass() (categoryUID, classUID int64) { return 5, 5003 }

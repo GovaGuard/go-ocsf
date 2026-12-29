@@ -88,3 +88,6 @@ type NetworkActivityEvent struct {
 	Unmapped                objects.Object                 `json:"unmapped,omitempty"`
 	URL                     *objects.URL                   `json:"url,omitempty"`
 }
+
+// OCSFClass returns the category_uid and class_uid of NetworkActivityEvent.
+func (NetworkActivityEvent) OCSFClass() (categoryUID, classUID int64) { return 4, 4001 }

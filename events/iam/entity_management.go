@@ -72,3 +72,6 @@ type EntityManagementEvent struct {
 	Unmapped        objects.Object           `json:"unmapped,omitempty"`
 	UpdatedEntity   *objects.ManagedEntity   `json:"updated_entity,omitempty"`
 }
+
+// OCSFClass returns the category_uid and class_uid of EntityManagementEvent.
+func (EntityManagementEvent) OCSFClass() (categoryUID, classUID int64) { return 3, 3004 }

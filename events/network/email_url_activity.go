@@ -61,3 +61,6 @@ type EmailURLActivityEvent struct {
 	Unmapped        objects.Object           `json:"unmapped,omitempty"`
 	URL             *objects.URL             `json:"url"`
 }
+
+// OCSFClass returns the category_uid and class_uid of EmailURLActivityEvent.
+func (EmailURLActivityEvent) OCSFClass() (categoryUID, classUID int64) { return 4, 4012 }

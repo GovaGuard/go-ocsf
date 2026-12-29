@@ -72,3 +72,6 @@ type RoleManagementEvent struct {
 	Unmapped                objects.Object                   `json:"unmapped,omitempty"`
 	UpdatedRole             *objects.IamRole                 `json:"updated_role,omitempty"`
 }
+
+// OCSFClass returns the category_uid and class_uid of RoleManagementEvent.
+func (RoleManagementEvent) OCSFClass() (categoryUID, classUID int64) { return 3, 3008 }

@@ -65,3 +65,6 @@ type ScheduledJobActivityEvent struct {
 	Unmapped        objects.Object           `json:"unmapped,omitempty"`
 	UpdatedJob      *objects.Job             `json:"updated_job,omitempty"`
 }
+
+// OCSFClass returns the category_uid and class_uid of ScheduledJobActivityEvent.
+func (ScheduledJobActivityEvent) OCSFClass() (categoryUID, classUID int64) { return 1, 1006 }

@@ -75,3 +75,6 @@ type WebResourceAccessActivityEvent struct {
 	Unmapped            objects.Object                 `json:"unmapped,omitempty"`
 	WebResources        []objects.WebResource          `json:"web_resources"`
 }
+
+// OCSFClass returns the category_uid and class_uid of WebResourceAccessActivityEvent.
+func (WebResourceAccessActivityEvent) OCSFClass() (categoryUID, classUID int64) { return 6, 6004 }
